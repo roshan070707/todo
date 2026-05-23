@@ -6,7 +6,7 @@ import App from './App.jsx';
 import MissingConvexConfig from './MissingConvexConfig.jsx';
 import { TaskProvider } from './TaskContext.jsx';
 
-const convexUrl = import.meta.env.VITE_CONVEX_URL;
+const convexUrl = import.meta.env.VITE_CONVEX_URL?.replace(/\/+$/, '');
 const convex = convexUrl ? new ConvexReactClient(convexUrl) : null;
 
 createRoot(document.getElementById('root')).render(

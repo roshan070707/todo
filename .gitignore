@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+.env
+.env.local
+
+/package.json
+/package-lock.json
+/node_modules/

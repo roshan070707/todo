@@ -1,6 +1,4 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
-import { makeFunctionReference } from 'convex/server';
+import { useContext, useState } from 'react';
 import {
   Check,
   ClipboardList,
@@ -14,30 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import './App.css';
-
-const api = {
-  tasks: {
-    list: makeFunctionReference('tasks:list'),
-    create: makeFunctionReference('tasks:create'),
-    update: makeFunctionReference('tasks:update'),
-    remove: makeFunctionReference('tasks:remove'),
-  },
-};
-
-const savedUser = () => {
-  const rawUser = localStorage.getItem('todo-user');
-
-  if (!rawUser) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(rawUser);
-  } catch {
-    localStorage.removeItem('todo-user');
-    return null;
-  }
-};
+import { TaskContext } from './TaskContext.jsx';
 
 function LoginPage({ onLogin }) {
   const [name, setName] = useState('');
@@ -113,115 +88,32 @@ function LoginPage({ onLogin }) {
 }
 
 function App() {
-  const [user, setUser] = useState(savedUser);
-  const ownerEmail = user?.email;
-  const queryArgs = useMemo(
-    () => (ownerEmail ? { ownerEmail } : 'skip'),
-    [ownerEmail]
-  );
-  const queriedTasks = useQuery(api.tasks.list, queryArgs);
-  const createTask = useMutation(api.tasks.create);
-  const updateTask = useMutation(api.tasks.update);
-  const removeTask = useMutation(api.tasks.remove);
-
-  const tasks = queriedTasks ?? [];
-  const loading = queriedTasks === undefined;
-  const [inputValue, setInputValue] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [editingTitle, setEditingTitle] = useState('');
-  const [error, setError] = useState(null);
-
-  const handleLogin = (nextUser) => {
-    localStorage.setItem('todo-user', JSON.stringify(nextUser));
-    setUser(nextUser);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('todo-user');
-    setUser(null);
-    setInputValue('');
-    setEditingId(null);
-    setEditingTitle('');
-    setError(null);
-  };
-
-  const handleAddTask = async (e) => {
-    e.preventDefault();
-
-    if (inputValue.trim() === '') {
-      alert('Please enter a task');
-      return;
-    }
-
-    try {
-      setError(null);
-      await createTask({ ownerEmail, title: inputValue.trim() });
-      setInputValue('');
-    } catch (err) {
-      setError('Failed to add task');
-      console.error('Error:', err);
-    }
-  };
-
-  const handleToggleTask = async (task) => {
-    try {
-      setError(null);
-      await updateTask({
-        id: task._id,
-        ownerEmail,
-        completed: !task.completed,
-      });
-    } catch (err) {
-      setError('Failed to update task');
-      console.error('Error:', err);
-    }
-  };
-
-  const handleDeleteTask = async (id) => {
-    if (window.confirm('Are you sure you want to delete this task?')) {
-      try {
-        setError(null);
-        await removeTask({ id, ownerEmail });
-      } catch (err) {
-        setError('Failed to delete task');
-        console.error('Error:', err);
-      }
-    }
-  };
-
-  const handleEditStart = (task) => {
-    setEditingId(task._id);
-    setEditingTitle(task.title);
-  };
-
-  const handleEditSave = async (id) => {
-    if (editingTitle.trim() === '') {
-      alert('Task title cannot be empty');
-      return;
-    }
-
-    try {
-      setError(null);
-      await updateTask({ id, ownerEmail, title: editingTitle.trim() });
-      setEditingId(null);
-      setEditingTitle('');
-    } catch (err) {
-      setError('Failed to update task');
-      console.error('Error:', err);
-    }
-  };
-
-  const handleEditCancel = () => {
-    setEditingId(null);
-    setEditingTitle('');
-  };
+  const {
+    user,
+    handleLogin,
+    handleLogout,
+    tasks,
+    loading,
+    completedCount,
+    totalCount,
+    inputValue,
+    setInputValue,
+    handleAddTask,
+    handleToggleTask,
+    handleDeleteTask,
+    editingId,
+    editingTitle,
+    setEditingTitle,
+    handleEditStart,
+    handleEditSave,
+    handleEditCancel,
+    error,
+    setError,
+  } = useContext(TaskContext);
 
   if (!user) {
     return <LoginPage onLogin={handleLogin} />;
   }
-
-  const completedCount = tasks.filter((task) => task.completed).length;
-  const totalCount = tasks.length;
 
   return (
     <div className="app">

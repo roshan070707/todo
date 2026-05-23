@@ -7,5 +7,8 @@ export default defineSchema({
     title: v.string(),
     description: v.optional(v.string()),
     completed: v.boolean(),
-  }).index('by_owner', ['ownerEmail']),
+    createdAt: v.optional(v.number()),
+  })
+    .index('by_owner', ['ownerEmail'])
+    .index('by_owner_created', ['ownerEmail', 'createdAt']),
 });

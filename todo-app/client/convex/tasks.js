@@ -8,9 +8,10 @@ export const list = query({
   handler: async (ctx, args) => {
     const tasks = await ctx.db
       .query('tasks')
-      .withIndex('by_owner', (q) => q.eq('ownerEmail', args.ownerEmail))
+      .withIndex('by_owner_created', (q) => q.eq('ownerEmail', args.ownerEmail))
+      .order('desc')
       .collect();
-    return tasks.reverse();
+    return tasks;
   },
 });
 
@@ -32,6 +33,7 @@ export const create = mutation({
       title,
       description: args.description?.trim() || '',
       completed: false,
+      createdAt: Date.now(),
     });
   },
 });
